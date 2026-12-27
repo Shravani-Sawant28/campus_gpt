@@ -1,6 +1,14 @@
 # PICT Website Intelligence
 
-An AI-powered placement intelligence and analytics workspace that combines a **hybrid RAG chatbot** with a **live analytics dashboard**, **grounded source citations**, and a **searchable drive explorer** — built over indexed PICT placement records (`2017-18` to `2025-26`).
+An AI-powered placement intelligence and analytics workspace that makes it easy for students to explore and understand PICT college placements in plain English — combining a **hybrid RAG chatbot** with a **live analytics dashboard**, **grounded source citations**, and a **searchable drive explorer**.
+
+### Why This Project Exists
+All PICT placement records were previously accessible only on **[pict.live](https://pict.live)**, making it tedious for students to look up specific companies, compare packages across years, or check branch-wise trends.
+
+To solve that, the project started in three simple stages:
+1. **Data Collection:** Scraped the placement tables from `pict.live` using a Python script (originally `app.py`) and saved the structured records into `pict_placements_2017_to_2026.csv`.
+2. **Grounded RAG Engine:** Built a retrieval pipeline (`rag.py`) using `pandas`, precomputed summaries, and TF-IDF search, connected to an LLM via the **Velona API** (`VELONA_API_KEY`).
+3. **Web App & Analytics Dashboard:** Wrapped the pipeline in a FastAPI backend (`app.py`, `ui.py`) and a modern SaaS-style web interface with access control, citations, and live charts.
 
 > **Note:** Placement statistics, charts, and citations are computed directly from the CSV dataset using `pandas` (zero LLM arithmetic). The LLM is used strictly for natural-language explanations grounded in the retrieved context.
 
@@ -48,13 +56,19 @@ flowchart TB
         EP_Sources["GET /sources & GET /drives"]
     end
 
+    subgraph Ingest["Data Ingestion (Offline)"]
+        Site["pict.live\nOriginal placement portal"]
+        Scraper["Python Scraper Script\n(initial app.py)"]
+        CSV[("pict_placements_2017_to_2026.csv\n882 drive rows · 8 academic years")]
+        Site --> Scraper --> CSV
+    end
+
     subgraph Core["RAG & Data Engine (rag.py)"]
         Loader["load_data()\npandas DataFrame (_retriever.df)"]
         Retriever["Retriever\n• Exact year & company lookup\n• Precomputed SUMMARY lines\n• TF-IDF (1–2 n-grams) fallback"]
-        CSV[("pict_placements_2017_to_2026.csv\n882 drive rows · 8 academic years")]
     end
 
-    LLM["OpenAI-Compatible LLM API\n(VELONA_BASE_URL · CHAT_MODEL\ntemperature = 0)"]
+    LLM["Velona API (OpenAI-Compatible)\n(VELONA_API_KEY · CHAT_MODEL\ntemperature = 0)"]
 
     UI --> Gate
     Gate --> Chat & Dash & Src & Set
@@ -202,7 +216,7 @@ python rag.py
 
 ## Dataset Overview & Known Notes
 
-Source file: `pict_placements_2017_to_2026.csv`
+Source file: `pict_placements_2017_to_2026.csv` *(scraped from `pict.live`)*
 
 - **Total rows:** 882 (`806` drives with offers > 0, `76` zero-offer/pending rows excluded from weighted averages)
 - **Total offers recorded:** 4,795 *(counts represent offers, not necessarily unique students)*
