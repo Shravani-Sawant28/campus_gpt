@@ -1,151 +1,323 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CampusGPT</title>
-<style>
-:root{--bg:#fff;--fg:#1c1c1f;--soft:#f2f2f4;--line:#dcdce0;--accent:#4f46e5;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#18181b;--fg:#ececee;--soft:#27272a;--line:#3f3f46;--accent:#6366f1;color-scheme:dark}}
-*{box-sizing:border-box;margin:0}
-body{font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100dvh;display:flex;flex-direction:column}
-[hidden]{display:none!important}
-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
-button,input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 14px}
-button{cursor:pointer}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-button:disabled{opacity:.5;cursor:default}
-#gate{margin:auto;width:min(360px,90%);display:grid;gap:10px;text-align:center}
-#chat{flex:1;min-height:0;display:flex;flex-direction:column}
-#log{flex:1;overflow-y:auto;padding:20px 16px}
-.wrap{width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
-.msg{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
-.user{align-self:flex-end;background:var(--soft);padding:10px 14px;border-radius:18px;max-width:85%}
-.error{color:#dc2626}
-#examples{display:flex;flex-wrap:wrap;gap:8px}
-#composer{padding:12px 16px}
-#composer .wrap{flex-direction:row;align-items:flex-end}
-textarea{flex:1;resize:none;max-height:140px}
-#gateError{color:#dc2626;min-height:1.5em}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PICT Website Intelligence — AI-powered placement research and analytics assistant grounded in PICT data.">
+  <title>PICT Website Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23142B4E'/%3E%3Cpath d='M9 22V10h5.4c3 0 4.8 1.5 4.8 4s-1.8 4-4.8 4h-2.5v4H9zm2.9-6.4h2.3c1.3 0 2.1-.6 2.1-1.6s-.8-1.6-2.1-1.6h-2.3v3.2z' fill='%23fff'/%3E%3Ccircle cx='22.5' cy='21' r='2.5' fill='%23FF8A1D'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem("pict_wi_theme") || "light";
+        var dark = pref === "dark" || (pref === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-<header><strong>CampusGPT · PICT placements</strong><button id="reset" hidden>New chat</button></header>
+  <!-- Invitation-Only Landing / Access Screen -->
+  <section id="gate" class="gate-screen" aria-label="Access verification">
+    <div class="gate-bg" aria-hidden="true">
+      <div class="gate-grid"></div>
+      <div class="gate-glow"></div>
+    </div>
 
-<form id="gate">
-  <h2>Enter your access code</h2>
-  <input id="code" type="password" placeholder="Access code" autocomplete="off" required>
-  <button class="primary">Continue</button>
-  <p id="gateError"></p>
-</form>
+    <div class="gate-container">
+      <div class="gate-topbar">
+        <div class="brand-inline">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+              <path d="M6.5 18V6h5.1c2.7 0 4.4 1.4 4.4 3.7s-1.7 3.7-4.4 3.7H9.1V18H6.5zm2.6-6.9h2.2c1.2 0 2-.55 2-1.4s-.8-1.4-2-1.4H9.1v2.8z" fill="currentColor"/>
+              <circle cx="17.8" cy="16.5" r="2.1" fill="#FF8A1D"/>
+            </svg>
+          </div>
+          <span class="brand-wordmark">PICT Intelligence</span>
+        </div>
+        <button id="gateThemeToggle" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle color theme"></button>
+      </div>
 
-<main id="chat" hidden>
-  <div id="log"><div class="wrap" id="messages"></div></div>
-  <div id="composer"><div class="wrap">
-    <textarea id="input" rows="1" maxlength="300" placeholder="Ask about placements…"></textarea>
-    <button class="primary" id="send">Send</button>
-  </div></div>
-</main>
+      <div class="gate-shell">
+        <div class="gate-brand-panel" aria-hidden="false">
+          <div class="gate-panel-eyebrow">
+            <span class="accent-bar"></span>
+            <span>Pune Institute of Computer Technology</span>
+          </div>
+          <h1 class="gate-panel-title">Placement data &amp; campus intelligence, <span class="text-orange">instant and verified.</span></h1>
+          <p class="gate-panel-copy">
+            Ask natural-language questions across years of PICT placement records, explore salary trends, compare branches, and inspect every source record behind each answer.
+          </p>
+          <div class="gate-highlights">
+            <div class="gate-highlight-item">
+              <span class="gh-icon" data-icon="shield"></span>
+              <div>
+                <strong>Grounded citations</strong>
+                <span>Every answer links back to exact CSV drive records.</span>
+              </div>
+            </div>
+            <div class="gate-highlight-item">
+              <span class="gh-icon" data-icon="barChart"></span>
+              <div>
+                <strong>Live analytics dashboard</strong>
+                <span>Year-wise trends, branch shares &amp; package brackets.</span>
+              </div>
+            </div>
+            <div class="gate-highlight-item">
+              <span class="gh-icon" data-icon="database"></span>
+              <div>
+                <strong>Transparent coverage</strong>
+                <span>2017–2026 records indexed; missing years flagged clearly.</span>
+              </div>
+            </div>
+          </div>
+        </div>
 
-<script>
-const $ = id => document.getElementById(id);
-const examples = [
-  "How many students did Barclays recruit in 2025-26?",
-  "Which company made the most offers in 2025-26?",
-  "What was the average package in 2023-24?"
-];
-let code = sessionStorage.getItem("code") || "";
-let busy = false;
-let chatId = 0;
+        <div class="gate-card">
+          <div class="gate-card-accent" aria-hidden="true"></div>
+          <div class="gate-badge">
+            <span class="status-dot status-dot-orange"></span>
+            <span>Invitation-Only Access</span>
+          </div>
 
-function add(text, kind) {
-  const el = document.createElement("div");
-  el.className = "msg " + kind;
-  el.textContent = text;
-  $("messages").append(el);
-  $("log").scrollTop = $("log").scrollHeight;
-  return el;
-}
+          <h2 class="gate-title">Sign in to workspace</h2>
+          <p class="gate-subtitle">
+            Enter your access code to unlock the AI assistant, placement analytics, and data explorer.
+          </p>
 
-function welcome() {
-  chatId++;
-  busy = false;
-  $("send").disabled = false;
-  $("messages").replaceChildren();
-  add("Hi! Ask me anything about PICT placements. Include the company and year in each question.", "bot");
-  const box = document.createElement("div");
-  box.id = "examples";
-  for (const q of examples) {
-    const b = document.createElement("button");
-    b.textContent = q;
-    b.onclick = () => ask(q);
-    box.append(b);
-  }
-  $("messages").append(box);
-}
+          <form id="gateForm" class="gate-form" novalidate>
+            <label for="accessCodeInput" class="field-label">Access code</label>
+            <div class="code-input-wrap">
+              <span class="code-input-icon" id="gateLockIcon" aria-hidden="true"></span>
+              <input
+                id="accessCodeInput"
+                type="password"
+                placeholder="Enter access code"
+                autocomplete="off"
+                spellcheck="false"
+              >
+              <button id="toggleCodeVis" class="input-action-btn" type="button" aria-label="Show access code" title="Show/hide code"></button>
+            </div>
 
-function show(loggedIn) {
-  $("gate").hidden = loggedIn;
-  $("chat").hidden = !loggedIn;
-  $("reset").hidden = !loggedIn;
-}
+            <p id="gateHint" class="gate-hint" hidden></p>
+            <p id="gateError" class="gate-error" role="alert"></p>
 
-async function login() {
-  try {
-    const res = await fetch("/check", { headers: { "X-Access-Code": code } });
-    // 404 means access codes are not installed, so let the user in
-    if (res.ok || res.status === 404) {
-      sessionStorage.setItem("code", code);
-      welcome();
-      show(true);
-      $("input").focus();
-      return;
-    }
-    $("gateError").textContent = code ? "Invalid access code." : "";
-  } catch {
-    $("gateError").textContent = "Cannot reach the server.";
-  }
-  show(false);
-}
+            <button id="gateSubmit" class="btn btn-accent btn-lg btn-full" type="submit">
+              <span class="btn-label">Verify &amp; Continue</span>
+              <span class="btn-icon" id="gateArrowIcon" aria-hidden="true"></span>
+            </button>
+          </form>
 
-async function ask(question) {
-  question = question.trim();
-  if (busy) return;
-  if (question.length < 3) return;
-  busy = true;
-  $("send").disabled = true;
-  $("input").value = "";
-  $("examples")?.remove();
-  add(question, "user");
-  const reply = add("Thinking…", "bot");
-  const current = chatId;
-  try {
-    const res = await fetch("/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Access-Code": code },
-      body: JSON.stringify({ question })
-    });
-    const data = await res.json();
-    if (current !== chatId) return;
-    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Invalid question.");
-    reply.textContent = data.answer.replace(/\*\*/g, "");
-  } catch (err) {
-    if (current !== chatId) return;
-    reply.textContent = err.message;
-    reply.classList.add("error");
-  }
-  busy = false;
-  $("send").disabled = false;
-  $("log").scrollTop = $("log").scrollHeight;
-}
+          <div class="gate-card-foot">
+            <span class="meta-icon" data-icon="lock"></span>
+            <span>Protected workspace · Access verified server-side</span>
+          </div>
+        </div>
+      </div>
 
-$("gate").onsubmit = e => { e.preventDefault(); code = $("code").value.trim(); login(); };
-$("send").onclick = () => ask($("input").value);
-$("reset").onclick = welcome;
-$("input").onkeydown = e => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask($("input").value); }
-};
-login();
-</script>
+      <footer class="gate-footer">
+        <span>Data sourced from indexed PICT placement records. 2024-25 data is not currently in the dataset.</span>
+      </footer>
+    </div>
+  </section>
+
+  <!-- Authenticated SaaS Workspace -->
+  <div id="workspace" class="workspace" hidden>
+    <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+
+    <!-- Collapsible Left Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-header">
+        <button id="brandHomeBtn" class="brand-btn" type="button" title="Go to Chat">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+              <path d="M6.5 18V6h5.1c2.7 0 4.4 1.4 4.4 3.7s-1.7 3.7-4.4 3.7H9.1V18H6.5zm2.6-6.9h2.2c1.2 0 2-.55 2-1.4s-.8-1.4-2-1.4H9.1v2.8z" fill="currentColor"/>
+              <circle cx="17.8" cy="16.5" r="2.1" fill="#FF8A1D"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">PICT Intelligence</span>
+            <span class="brand-tag">Placement Workspace</span>
+          </div>
+        </button>
+        <button id="sidebarCollapseBtn" class="icon-btn icon-btn-sm sidebar-collapse-btn" type="button" title="Collapse sidebar" aria-label="Collapse sidebar"></button>
+      </div>
+
+      <div class="sidebar-action">
+        <button id="newChatBtn" class="new-chat-btn" type="button" title="Start a new chat (Ctrl+K)">
+          <span class="nav-icon" id="newChatIcon"></span>
+          <span class="nav-label">New Chat</span>
+          <kbd class="kbd">⌘K</kbd>
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div class="sidebar-section">
+          <div class="section-label">Workspace</div>
+          <nav class="nav-list" aria-label="Views">
+            <button class="nav-item active" data-view="chat" type="button">
+              <span class="nav-icon" data-icon="messageSquare"></span>
+              <span class="nav-label">Assistant</span>
+            </button>
+            <button class="nav-item" data-view="analytics" type="button">
+              <span class="nav-icon" data-icon="barChart"></span>
+              <span class="nav-label">Placement Analytics</span>
+            </button>
+            <button class="nav-item" data-view="sources" type="button">
+              <span class="nav-icon" data-icon="database"></span>
+              <span class="nav-label">Data Sources</span>
+            </button>
+            <button class="nav-item" data-view="settings" type="button">
+              <span class="nav-icon" data-icon="settings"></span>
+              <span class="nav-label">Settings</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="sidebar-section history-section">
+          <div class="section-label-row">
+            <span class="section-label">Previous Conversations</span>
+            <span id="historyCount" class="count-pill">0</span>
+          </div>
+          <div id="conversationList" class="conversation-list"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="statusIndicatorBtn" class="status-pill-btn" type="button" title="View system status in Settings">
+          <span id="apiStatusDot" class="status-dot"></span>
+          <span id="apiStatusText" class="nav-label">Connected</span>
+        </button>
+        <button id="sidebarThemeToggle" class="icon-btn icon-btn-sm" type="button" title="Toggle theme" aria-label="Toggle color theme"></button>
+      </div>
+    </aside>
+
+    <!-- Main Viewport -->
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="icon-btn mobile-only" type="button" aria-label="Open navigation"></button>
+          <button id="expandSidebarBtn" class="icon-btn expand-sidebar-btn" type="button" title="Expand sidebar" aria-label="Expand sidebar"></button>
+          <div class="topbar-title-group">
+            <h2 id="topbarTitle" class="topbar-title">New conversation</h2>
+            <span id="topbarMeta" class="topbar-meta">Grounded in 2017–2026 PICT placement records</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button id="topbarAnalyticsBtn" class="btn btn-ghost btn-sm hide-mobile" type="button"></button>
+          <button id="topbarNewChatBtn" class="btn btn-secondary btn-sm" type="button"></button>
+        </div>
+      </header>
+
+      <!-- View: Chat -->
+      <main id="view-chat" class="view view-chat active" aria-label="Chat assistant">
+        <div id="chatScroll" class="chat-scroll">
+          <div class="chat-inner">
+            <!-- Welcome Empty State -->
+            <div id="welcomeState" class="welcome-state">
+              <div class="welcome-badge">
+                <span class="badge-icon" id="welcomeSparkIcon"></span>
+                <span>PICT Placement Intelligence</span>
+              </div>
+              <h1 class="welcome-title">What would you like to know about PICT placements?</h1>
+              <p class="welcome-subtitle">
+                Ask about company recruitments, salary packages, branch-wise offers, or multi-year comparisons. Every answer cites the exact records retrieved.
+              </p>
+
+              <div id="starterGrid" class="starter-grid"></div>
+
+              <div class="welcome-footnote">
+                <span class="footnote-icon" id="welcomeInfoIcon"></span>
+                <span>Dataset covers academic years <strong>2017-18</strong> through <strong>2025-26</strong>. <strong>2024-25</strong> records are not currently available.</span>
+              </div>
+            </div>
+
+            <!-- Conversation Messages -->
+            <div id="messageList" class="message-list" hidden></div>
+          </div>
+        </div>
+
+        <!-- Floating Composer -->
+        <div class="composer-region">
+          <div class="composer-inner">
+            <div class="composer-card">
+              <textarea
+                id="chatInput"
+                rows="1"
+                maxlength="300"
+                placeholder="Ask about a company, package, branch, or year…"
+                aria-label="Ask a question"
+              ></textarea>
+              <div class="composer-actions">
+                <span id="charCount" class="char-count" aria-live="polite">0 / 300</span>
+                <button id="sendBtn" class="send-btn" type="button" disabled aria-label="Send message" title="Send (Enter)"></button>
+              </div>
+            </div>
+            <div class="composer-footer">
+              <span>Press <kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for new line</span>
+              <span class="composer-disclaimer">Counts represent offers, not necessarily unique students.</span>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- View: Placement Analytics -->
+      <main id="view-analytics" class="view view-page" aria-label="Placement analytics" hidden>
+        <div id="analyticsContainer" class="page-inner"></div>
+      </main>
+
+      <!-- View: Data Sources -->
+      <main id="view-sources" class="view view-page" aria-label="Data sources" hidden>
+        <div id="sourcesContainer" class="page-inner"></div>
+      </main>
+
+      <!-- View: Settings -->
+      <main id="view-settings" class="view view-page" aria-label="Settings" hidden>
+        <div id="settingsContainer" class="page-inner"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Citation Detail Modal -->
+  <div id="citationModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="citationModalTitle">
+      <div class="modal-header">
+        <div>
+          <span id="citationModalType" class="modal-eyebrow">Source Record</span>
+          <h3 id="citationModalTitle" class="modal-title">Citation</h3>
+        </div>
+        <button id="citationModalClose" class="icon-btn icon-btn-sm" type="button" aria-label="Close"></button>
+      </div>
+      <div id="citationModalBody" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="citationModalExplore" class="btn btn-secondary btn-sm" type="button">Inspect in Data Sources</button>
+        <button id="citationModalOk" class="btn btn-primary btn-sm" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-header">
+        <h3 id="confirmModalTitle" class="modal-title">Confirm action</h3>
+        <button id="confirmModalClose" class="icon-btn icon-btn-sm" type="button" aria-label="Close"></button>
+      </div>
+      <div id="confirmModalBody" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="confirmCancelBtn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
+        <button id="confirmOkBtn" class="btn btn-danger btn-sm" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Tooltip for Charts -->
+  <div id="chartTooltip" class="chart-tooltip" hidden></div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="/static/app.js"></script>
 </body>
 </html>
